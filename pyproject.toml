@@ -13,7 +13,7 @@ authors = [
 dependencies = [
     "tortoise-orm>=1.1.9,<2.0.0",
 ]
-requires-python = ">=3.12,<3.15"
+requires-python = ">=3.12,<3.16"
 readme = "README.md"
 license = "ISC"
 license-files = ["LICENSE"]
@@ -26,6 +26,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Typing :: Typed",
 ]
 keywords = ["tortoise", "orm", "fields", "pydantic", "uuid6", "s3"]
