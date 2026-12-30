@@ -6,7 +6,7 @@ Copyright: 2026 NiceBots.xyz
 
 `tortoise-extensions` provides optional Tortoise ORM field types as install extras.
 
-Supported Tortoise ORM versions: **0.25.4 and later, but before 1.0**. Tortoise 1.x is not supported yet.
+Supported Tortoise ORM versions: **1.1.9 and later**.
 
 ## Install
 

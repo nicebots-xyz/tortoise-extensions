@@ -4,7 +4,7 @@ Copyright: 2026 NiceBots.xyz
 -->
 # tortoise-extensions
 
-Optional extension field types for [Tortoise ORM](https://tortoise.github.io/). This package targets **Tortoise ORM 0.25.4 and later, but before 1.0** — Tortoise 1.x is not supported yet.
+Optional extension field types for [Tortoise ORM](https://tortoise.github.io/). This package targets **Tortoise ORM 1.1.9 and later**.
 
 ## Install
 
