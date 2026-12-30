@@ -10,9 +10,14 @@ jobs:
     permissions:
       contents: read
 
-  get-version:
-    name: Get Version
+  build:
+    name: Build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -32,38 +37,72 @@ jobs:
       - name: Build package
         run: pdm build
 
+      - name: Attest package
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*
+
       - name: Get version
         id: version
         run: |
           VERSION=$(pdm run python -c "from tortoise_extensions._version import __version__; print(__version__)")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Upload package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Upload attestation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: attestation
+          path: ${{ steps.attest.outputs.bundle-path }}
+          if-no-files-found: error
+
   publish:
     name: Publish
     runs-on: ubuntu-latest
-    needs: [quality, get-version]
+    needs: [quality, build]
     permissions:
       id-token: write
-      contents: read
+      contents: write
     environment:
       name: pypi
-      url: https://pypi.org/project/tortoise-extensions/${{ needs.get-version.outputs.version }}/
+      url: https://pypi.org/project/tortoise-extensions/${{ needs.build.outputs.version }}/
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          fetch-depth: 0
+          name: package
+          path: dist
 
-      - name: Setup PDM
-        uses: pdm-project/setup-pdm@544d7237314ee09c256785bd360f6b30add38b37 # v4.6
+      - name: Download attestation
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          cache: true
-          python-version-file: "pyproject.toml"
+          name: attestation
+          path: attestation
 
-      - name: Install dependencies
-        run: pdm install --frozen-lockfile
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist
+          attestations: true
 
-      - name: Build and Publish
-        run: pdm publish
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp attestation/* "$RUNNER_TEMP/tortoise-extensions-attestation.json"
+          gh release create "$GITHUB_REF_NAME" \
+            dist/* \
+            "$RUNNER_TEMP/tortoise-extensions-attestation.json" \
+            --generate-notes \
+            --verify-tag
 
   deploy-docs:
     needs: [quality, publish]
